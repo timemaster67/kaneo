@@ -3492,7 +3492,8 @@
 				"saving": "Guardando…",
 				"saveFailed": "No se pudieron guardar los cambios",
 				"retrySave": "Reintentar"
-			}
+			},
+			"resizePane": "Resize task pane"
 		},
 		"entity": {
 			"task": "Tarea"
