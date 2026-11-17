@@ -6,6 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { ShortcutTestWrapper } from "@/lib/shortcuts/shortcut-test-wrapper";
 import TaskTitle from "./task-title";
 
 const mocks = vi.hoisted(() => ({
@@ -259,5 +260,52 @@ describe("TaskTitle", () => {
     expect(mocks.mutateAsync).toHaveBeenLastCalledWith(
       expect.objectContaining({ title: "Old title" }),
     );
+  });
+});
+
+describe("TaskTitle Ctrl+S", () => {
+  const pressSave = (target: Element) =>
+    fireEvent.keyDown(target, { key: "s", code: "KeyS", ctrlKey: true });
+
+  it("saves a pending title edit at once", async () => {
+    mocks.mutateAsync.mockResolvedValue({});
+    const { container } = render(
+      <ShortcutTestWrapper>
+        <TaskTitle taskId="task-1" />
+      </ShortcutTestWrapper>,
+    );
+    const title = getTextarea(container);
+    fireEvent.change(title, { target: { value: "New title" } });
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
+
+    let notCancelled = true;
+    act(() => {
+      notCancelled = pressSave(title);
+    });
+
+    expect(notCancelled).toBe(false);
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(mocks.mutateAsync.mock.calls[0][0]).toMatchObject({
+      id: "task-1",
+      title: "New title",
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing when there is no pending title edit", async () => {
+    const { container } = render(
+      <ShortcutTestWrapper>
+        <TaskTitle taskId="task-1" />
+      </ShortcutTestWrapper>,
+    );
+
+    act(() => {
+      pressSave(getTextarea(container));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@ import { useWorkspacePermission } from "@/hooks/use-workspace-permission";
 import { cn } from "@/lib/cn";
 import { createDescriptionSaveQueue } from "@/lib/description-save-queue";
 import { isComposing } from "@/lib/is-composing";
+import { useSaveTaskShortcut } from "@/lib/shortcuts/use-save-task-shortcut";
 import { stripLineBreaks } from "@/lib/strip-line-breaks";
 import { toast } from "@/lib/toast";
 
@@ -107,6 +108,14 @@ export default function TaskTitle({ taskId, size = "md" }: TaskTitleProps) {
 
   // Closing or switching tasks doesn't always fire blur, so save here too.
   useEffect(() => () => commitTitle(), [taskId, commitTitle]);
+
+  const saveTitleNow = useCallback(() => {
+    const currentTask = taskRef.current;
+    commitTitle();
+    if (currentTask) titleSaveQueue.flush(currentTask.id);
+  }, [commitTitle]);
+
+  useSaveTaskShortcut(saveTitleNow);
 
   const title = form.watch("title");
   const textareaRef = useAutoGrowTextarea(title);
